@@ -1,23 +1,19 @@
-# Local settings and passwords
-
+# Local settings
 .env
-.env.\*
+.env.*
 !.env.example
 
 # Python
-
-**pycache**/
-\*.py[cod]
+__pycache__/
+*.py[cod]
 .venv/
 venv/
 .pytest_cache/
 
 # React
-
 node_modules/
 dist/
 build/
 
-# Mac files
-
+# Mac
 .DS_Store
