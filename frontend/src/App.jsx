@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
 import Cart from "./pages/Cart";
 
 export default function App() {
   const [connection, setConnection] = useState("Checking backend…");
+  const [page, setPage] = useState("cart");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,7 +44,21 @@ export default function App() {
       <p className="connection-status" role="status">
         {connection}
       </p>
-      <Cart />
+      
+<nav style={{ display: "flex", gap: "10px", padding: "15px" }}>
+  <button onClick={() => setPage("cart")}>Cart</button>
+  <button onClick={() => setPage("register")}>Register</button>
+  <button onClick={() => setPage("login")}>Login</button>
+</nav>
+
+{page === "register" ? (
+  <Register />
+) : page === "login" ? (
+  <Login />
+) : (
+  <Cart />
+)}
+
     </>
   );
 }

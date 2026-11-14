@@ -1,15 +1,43 @@
+import os
+from dotenv import load_dotenv
+from db import get_db_connection
 from flask import Flask, jsonify
-
+from routes.auth import auth
 from routes.checkout import checkout
+from auth_helpers import employee_required
 
 app = Flask(__name__)
+
+load_dotenv()
+
+app.secret_key = os.environ["SECRET_KEY"]
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+app.register_blueprint(auth)
 app.register_blueprint(checkout)
 
 
 @app.get("/api/health")
 def health():
-    return jsonify({
-        "status": "ok",
-        "message": "Flask is running",
-        "database_connected": False,
-    })
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+
+        return jsonify({
+            "status": "ok",
+            "database_connected": True
+        })
+
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "database_connected": False
+        }), 503
+
+
+@app.get("/api/employee/test")
+@employee_required(["Manager", "Admin"])
+def employee_test():
+    return jsonify({"message": "Employee access granted"})
