@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
+import PaymentMethods from "./pages/PaymentMethods";
 import Cart from "./pages/Cart";
 
 export default function App() {
@@ -51,6 +52,9 @@ export default function App() {
   <button onClick={() => setPage("register")}>Register</button>
   <button onClick={() => setPage("login")}>Login</button>
   <button onClick={() => setPage("profile")}>Profile</button>
+  <button onClick={() => setPage("payment-methods")}>
+     Payment Methods
+  </button>
 </nav>
 
 {page === "register" ? (
@@ -59,6 +63,8 @@ export default function App() {
   <Login />
 ) : page === "profile" ? (
   <Profile />
+) : page === "payment-methods" ? (
+  <PaymentMethods />
 ) : (
   <Cart />
 )}
