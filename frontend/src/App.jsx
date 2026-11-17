@@ -1,80 +1,198 @@
+
 import { useEffect, useState } from "react";
-import Register from "./pages/Register";
+
 import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Cart from "./pages/Cart";
 import Profile from "./pages/Profile";
 import PaymentMethods from "./pages/PaymentMethods";
 import Employees from "./pages/Employees";
-import Cart from "./pages/Cart";
 
 export default function App() {
-  const [connection, setConnection] = useState("Checking backend…");
-  const [page, setPage] = useState("cart");
+  const [user, setUser] = useState(null);
+  const [page, setPage] = useState("login");
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [message, setMessage] = useState("");
 
+  // Restore an existing Flask login session
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function checkBackend() {
+    async function checkSession() {
       try {
-        const response = await fetch("/api/health", {
-          signal: controller.signal,
-        });
+        const response = await fetch("/api/auth/me");
 
-        if (!response.ok) {
-          throw new Error("Backend request failed");
+        if (response.ok) {
+          const data = await response.json();
+          setUser(data);
+          setPage("home");
         }
-
-        const data = await response.json();
-
-        if (data.status !== "ok") {
-          throw new Error("Unexpected backend response");
-        }
-
-        setConnection("Backend connected — Flask is running");
-      } catch (error) {
-        if (error.name !== "AbortError") {
-          setConnection("Backend unavailable — check the Flask terminal");
-        }
+      } catch {
+        setMessage("Unable to connect to the backend.");
+      } finally {
+        setCheckingSession(false);
       }
     }
 
-    checkBackend();
-
-    return () => controller.abort();
+    checkSession();
   }, []);
+
+  // Called after a successful login
+  function handleLogin(userData) {
+    setUser(userData);
+    setPage("home");
+    setMessage("");
+  }
+
+  // End the Flask session
+  async function handleLogout() {
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST"
+      });
+
+      if (!response.ok) {
+        setMessage("Unable to log out.");
+        return;
+      }
+
+      setUser(null);
+      setPage("login");
+      setMessage("");
+    } catch {
+      setMessage("Unable to connect to the server.");
+    }
+  }
+
+  if (checkingSession) {
+    return <p>Checking login session...</p>;
+  }
+
+  const isCustomer = user?.account_type === "customer";
+  const isEmployee = user?.account_type === "employee";
+
+  const isManager = isEmployee &&
+    ["Manager", "Admin"].includes(user.role);
+
+  function renderPage() {
+    // Public pages: Login and customer registration only
+    if (!user) {
+      if (page === "register") {
+        return (
+          <Register onRegistered={() => setPage("login")} />
+        );
+      }
+
+      return <Login onLogin={handleLogin} />;
+    }
+
+    // Customer workspace
+    if (isCustomer) {
+      switch (page) {
+        case "profile":
+          return <Profile />;
+
+        case "payment-methods":
+          return <PaymentMethods />;
+
+        case "cart":
+          return <Cart />;
+
+        default:
+          return (
+            <main className="container">
+              <h1>Customer Dashboard</h1>
+              <p>Welcome to Retail Auto Parts!</p>
+              <p>Use the navigation above to manage your account or shop.</p>
+            </main>
+          );
+      }
+    }
+
+    // Employee workspace
+    if (isEmployee) {
+      if (page === "employees" && isManager) {
+        return <Employees />;
+      }
+
+      return (
+        <main className="container">
+          <h1>Employee Dashboard</h1>
+          <p>Welcome to the store management system.</p>
+          <p>Role: {user.role}</p>
+          <p>Store ID: {user.store_id}</p>
+        </main>
+      );
+    }
+
+    return <p>Unknown account type.</p>;
+  }
 
   return (
     <>
-      <p className="connection-status" role="status">
-        {connection}
-      </p>
-      
-<nav style={{ display: "flex", gap: "10px", padding: "15px" }}>
-  <button onClick={() => setPage("cart")}>Cart</button>
-  <button onClick={() => setPage("register")}>Register</button>
-  <button onClick={() => setPage("login")}>Login</button>
-  <button onClick={() => setPage("profile")}>Profile</button>
-  <button onClick={() => setPage("payment-methods")}>
-     Payment Methods
-  </button>
-  <button onClick={() => setPage("employees")}>
-     Employee Management
-  </button>
-</nav>
+      <header style={{ padding: "15px" }}>
+        <h2>Retail Auto Parts System</h2>
 
-{page === "register" ? (
-  <Register />
-) : page === "login" ? (
-  <Login />
-) : page === "profile" ? (
-  <Profile />
-) : page === "payment-methods" ? (
-  <PaymentMethods />
-) : page === "employees" ? (
-  <Employees />
-) : (
-  <Cart />
-)}
+        <nav style={{
+          display: "flex",
+          gap: "10px",
+          flexWrap: "wrap"
+        }}>
+          {!user && (
+            <>
+              <button onClick={() => setPage("login")}>
+                Login
+              </button>
 
+              <button onClick={() => setPage("register")}>
+                Register
+              </button>
+            </>
+          )}
+
+          {isCustomer && (
+            <>
+              <button onClick={() => setPage("home")}>
+                Home
+              </button>
+
+              <button onClick={() => setPage("cart")}>
+                Cart / Checkout
+              </button>
+
+              <button onClick={() => setPage("profile")}>
+                My Profile
+              </button>
+
+              <button onClick={() => setPage("payment-methods")}>
+                Payment Methods
+              </button>
+            </>
+          )}
+
+          {isEmployee && (
+            <>
+              <button onClick={() => setPage("home")}>
+                Home
+              </button>
+
+              {isManager && (
+                <button onClick={() => setPage("employees")}>
+                  Employee Management
+                </button>
+              )}
+            </>
+          )}
+
+          {user && (
+            <button onClick={handleLogout}>
+              Logout
+            </button>
+          )}
+        </nav>
+      </header>
+
+      {message && <p role="alert">{message}</p>}
+
+      {renderPage()}
     </>
   );
 }

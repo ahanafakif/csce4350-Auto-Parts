@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // Customer registration form
-export default function Register() {
+export default function Register({ onRegistered }) {
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
@@ -40,7 +40,7 @@ export default function Register() {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage("Account created successfully!");
+          onRegistered();
       } else {
         setMessage(data.error || "Registration failed.");
       }
