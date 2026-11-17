@@ -6,6 +6,7 @@ from routes.auth import auth
 from routes.checkout import checkout
 from routes.customers import customers
 from routes.payment_methods import payment_methods
+from routes.employees import employees
 from auth_helpers import employee_required
 
 app = Flask(__name__)
@@ -20,6 +21,7 @@ app.register_blueprint(auth)
 app.register_blueprint(checkout)
 app.register_blueprint(customers)
 app.register_blueprint(payment_methods)
+app.register_blueprint(employees)
 
 
 @app.get("/api/health")

@@ -3,6 +3,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import PaymentMethods from "./pages/PaymentMethods";
+import Employees from "./pages/Employees";
 import Cart from "./pages/Cart";
 
 export default function App() {
@@ -55,6 +56,9 @@ export default function App() {
   <button onClick={() => setPage("payment-methods")}>
      Payment Methods
   </button>
+  <button onClick={() => setPage("employees")}>
+     Employee Management
+  </button>
 </nav>
 
 {page === "register" ? (
@@ -65,6 +69,8 @@ export default function App() {
   <Profile />
 ) : page === "payment-methods" ? (
   <PaymentMethods />
+) : page === "employees" ? (
+  <Employees />
 ) : (
   <Cart />
 )}

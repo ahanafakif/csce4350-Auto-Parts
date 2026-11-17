@@ -1,0 +1,310 @@
+
+import { useEffect, useState } from "react";
+
+const emptyEmployee = {
+  first_name: "",
+  last_name: "",
+  job_title: "",
+  department: "",
+  email: "",
+  phone: "",
+  store_id: 1,
+  role: "Clerk",
+  username: "",
+  password: ""
+};
+
+export default function Employees() {
+  const [employees, setEmployees] = useState([]);
+  const [report, setReport] = useState([]);
+  const [form, setForm] = useState({ ...emptyEmployee });
+  const [editingId, setEditingId] = useState(null);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // Load employees and status report from PostgreSQL
+  async function loadEmployees() {
+    try {
+      const response = await fetch("/api/employees");
+      const data = await response.json();
+
+      if (response.ok) {
+        setEmployees(data);
+      } else {
+        setEmployees([]);
+        setMessage(data.error || "Unable to load employees.");
+      }
+    } catch {
+      setMessage("Unable to connect to server.");
+    }
+  }
+
+  async function loadReport() {
+    try {
+      const response = await fetch("/api/employees/status-report");
+      if (response.ok) {
+        setReport(await response.json());
+      }
+    } catch {
+      setMessage("Unable to load employee report.");
+    }
+  }
+
+  useEffect(() => {
+    loadEmployees();
+    loadReport();
+  }, []);
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setForm({ ...form, [name]: value });
+  }
+
+  function resetForm() {
+    setForm({ ...emptyEmployee });
+    setEditingId(null);
+  }
+
+  // Populate the form when editing an employee
+  function startEditing(employee) {
+    setEditingId(employee.employee_id);
+    setForm({
+      ...employee,
+      email: employee.email || "",
+      phone: employee.phone || "",
+      password: ""
+    });
+    setMessage("");
+  }
+
+  // Create or update an employee
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setMessage("");
+    setLoading(true);
+
+    const url = editingId
+      ? `/api/employees/${editingId}`
+      : "/api/employees";
+
+    try {
+      const response = await fetch(url, {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          store_id: Number(form.store_id)
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage(data.message);
+        resetForm();
+        await loadEmployees();
+        await loadReport();
+      } else {
+        setMessage(data.error || "Unable to save employee.");
+      }
+    } catch {
+      setMessage("Unable to connect to server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Change employee status
+  async function changeStatus(employee, newStatus) {
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `/api/employees/${employee.employee_id}/status`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            employment_status: newStatus
+          })
+        }
+      );
+
+      const data = await response.json();
+      setMessage(data.message || data.error);
+
+      if (response.ok) {
+        await loadEmployees();
+        await loadReport();
+      }
+    } catch {
+      setMessage("Unable to update employee status.");
+    }
+  }
+
+  const fields = [
+    ["first_name", "First Name"],
+    ["last_name", "Last Name"],
+    ["job_title", "Job Title"],
+    ["department", "Department"],
+    ["email", "Email"],
+    ["phone", "Phone"],
+    ["store_id", "Store ID"],
+    ["username", "Username"]
+  ];
+
+  return (
+    <main className="container">
+      <h1>Employee Management</h1>
+      <p>Manage employee records and employment status.</p>
+
+      {message && <p role="status">{message}</p>}
+
+      <h2>Employee Directory</h2>
+
+      {employees.length === 0 && (
+        <p>No employees available.</p>
+      )}
+
+      {employees.map(employee => (
+        <div
+          key={employee.employee_id}
+          style={{
+            border: "1px solid #aaa",
+            borderRadius: "6px",
+            padding: "15px",
+            marginBottom: "12px"
+          }}
+        >
+          <strong>
+            {employee.first_name} {employee.last_name}
+          </strong>
+
+          <p>
+            ID: {employee.employee_id} |
+            Store: {employee.store_id}
+          </p>
+
+          <p>
+            {employee.job_title} — {employee.department}
+          </p>
+
+          <p>
+            Role: {employee.role} |
+            Status: {employee.employment_status}
+          </p>
+
+          <p>
+            Username: {employee.username}
+          </p>
+
+          <button onClick={() => startEditing(employee)}>
+            Edit
+          </button>
+
+          <label style={{ marginLeft: "12px" }}>
+            Change Status:{" "}
+            <select
+              value={employee.employment_status}
+              onChange={e =>
+                changeStatus(employee, e.target.value)
+              }
+            >
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </label>
+        </div>
+      ))}
+
+      <h2>
+        {editingId ? "Edit Employee" : "Add New Employee"}
+      </h2>
+
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          display: "grid",
+          gap: "12px",
+          maxWidth: "450px"
+        }}
+      >
+        {fields.map(([name, label]) => (
+          <label key={name}>
+            {label}
+            <input
+              name={name}
+              type={
+                name === "store_id" ? "number" :
+                name === "email" ? "email" : "text"
+              }
+              value={form[name] ?? ""}
+              onChange={handleChange}
+              required={!["email", "phone"].includes(name)}
+            />
+          </label>
+        ))}
+
+        <label>
+          Employee Role
+          <select
+            name="role"
+            value={form.role}
+            onChange={handleChange}
+          >
+            <option value="Clerk">Clerk</option>
+            <option value="Manager">Manager</option>
+            <option value="Admin">Admin</option>
+          </select>
+        </label>
+
+        {!editingId && (
+          <label>
+            Initial Password
+            <input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              minLength={8}
+              required
+            />
+          </label>
+        )}
+
+        <button type="submit" disabled={loading}>
+          {loading ? "Saving..." :
+            editingId ? "Save Changes" : "Add Employee"}
+        </button>
+
+        {editingId && (
+          <button type="button" onClick={resetForm}>
+            Cancel Editing
+          </button>
+        )}
+      </form>
+
+      <h2>Employee Status Report</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Store</th>
+            <th>Status</th>
+            <th>Count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.map((row, index) => (
+            <tr key={index}>
+              <td>{row.store_name}</td>
+              <td>{row.employment_status}</td>
+              <td>{row.employee_count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </main>
+  );
+}
