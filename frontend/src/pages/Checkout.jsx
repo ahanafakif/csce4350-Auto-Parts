@@ -1,8 +1,50 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-export default function Checkout({ items, onBack }) {
+export default function Checkout({ items, store, onBack }) {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [paymentMethodId, setPaymentMethodId] = useState("");
+  const [loadingMethods, setLoadingMethods] = useState(true);
+  const [paymentError, setPaymentError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadPaymentMethods() {
+      try {
+        const response = await fetch("/api/payment-methods", {
+          signal: controller.signal,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load payment methods.");
+        }
+
+        setPaymentMethods(data);
+
+        const defaultMethod = data.find((method) => method.is_default);
+        const selectedMethod = defaultMethod ?? data[0];
+
+        setPaymentMethodId(
+          selectedMethod ? String(selectedMethod.payment_method_id) : "",
+        );
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setPaymentError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingMethods(false);
+        }
+      }
+    }
+
+    loadPaymentMethods();
+    return () => controller.abort();
+  }, []);
   const subtotal = items.reduce(
     (sum, item) => sum + item.priceCents * item.quantity,
     0,
@@ -31,6 +73,8 @@ export default function Checkout({ items, onBack }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          store_id: store.store_id,
+          payment_method_id: Number(paymentMethodId),
           shipping,
           items: items.map((item) => ({
             part_id: item.part_id,
@@ -73,7 +117,7 @@ export default function Checkout({ items, onBack }) {
       <div className="cart-layout">
         <section className="panel">
           <h2>Shipping information</h2>
-          <p className="muted">Fulfilling store: Denton (sample store)</p>
+          <p className="muted">Fulfilling store: {store.store_name}</p>
 
           <form
             className="checkout-form"
@@ -117,6 +161,36 @@ export default function Checkout({ items, onBack }) {
               />
             </label>
 
+            {loadingMethods ? (
+              <p>Loading saved payment methods…</p>
+            ) : paymentError ? (
+              <p role="alert">{paymentError}</p>
+            ) : paymentMethods.length === 0 ? (
+              <p role="alert">
+                No saved payment methods. Open Payment Methods in the
+                navigation, add a simulated card, then return to checkout.
+              </p>
+            ) : (
+              <label>
+                Saved simulated card
+                <select
+                  name="payment_method_id"
+                  value={paymentMethodId}
+                  onChange={(event) => setPaymentMethodId(event.target.value)}
+                  required
+                >
+                  {paymentMethods.map((method) => (
+                    <option
+                      key={method.payment_method_id}
+                      value={method.payment_method_id}
+                    >
+                      {method.card_brand} ending in {method.card_last_four}
+                      {method.is_default ? " — Default" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Simulated payment result
               <select name="payment" defaultValue="success">
@@ -128,7 +202,13 @@ export default function Checkout({ items, onBack }) {
             <button
               className="preview-button"
               type="submit"
-              disabled={items.length === 0 || submitting}
+              disabled={
+                items.length === 0 ||
+                submitting ||
+                loadingMethods ||
+                Boolean(paymentError) ||
+                !paymentMethodId
+              }
             >
               {submitting ? "Checking…" : "Preview checkout"}
             </button>

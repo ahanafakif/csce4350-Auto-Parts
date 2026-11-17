@@ -110,7 +110,10 @@ def add_employee():
         return jsonify({"error": "Invalid store ID"}), 400
 
     # Hash the password before inserting the employee
-    password_hash = generate_password_hash(data["password"])
+    password_hash = generate_password_hash(
+    data["password"],
+    method="pbkdf2:sha256:1000000"
+)
 
     try:
         with get_db_connection() as conn:
