@@ -8,8 +8,8 @@ load_dotenv()
 
 def get_db_connection():
     return psycopg.connect(
-        host="localhost",
-        dbname="autoparts",
-        user="postgres",
+        host=os.getenv("DB_HOST", "localhost"),
+        dbname=os.getenv("DB_NAME", "autoparts"),
+        user=os.getenv("DB_USER", "postgres"),
         password=os.getenv("DB_PASSWORD")
     )

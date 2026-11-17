@@ -7,6 +7,10 @@ from routes.checkout import checkout
 from routes.customers import customers
 from routes.payment_methods import payment_methods
 from routes.employees import employees
+from routes.suppliers import suppliers
+from routes.parts import parts
+from routes.inventory import inventory
+from routes.store_orders import store_orders
 from auth_helpers import employee_required
 
 app = Flask(__name__)
@@ -22,6 +26,10 @@ app.register_blueprint(checkout)
 app.register_blueprint(customers)
 app.register_blueprint(payment_methods)
 app.register_blueprint(employees)
+app.register_blueprint(suppliers)
+app.register_blueprint(parts)
+app.register_blueprint(inventory)
+app.register_blueprint(store_orders)
 
 
 @app.get("/api/health")
