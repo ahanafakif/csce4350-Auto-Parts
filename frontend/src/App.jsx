@@ -7,6 +7,10 @@ import Cart from "./pages/Cart";
 import Profile from "./pages/Profile";
 import PaymentMethods from "./pages/PaymentMethods";
 import Employees from "./pages/Employees";
+import Catalog from "./pages/Catalog";
+import PartEditor from "./pages/PartEditor";
+import Inventory from "./pages/Inventory";
+import SupplierOrders from "./pages/SupplierOrders";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -75,6 +79,10 @@ export default function App() {
   function renderPage() {
     // Public pages: Login and customer registration only
     if (!user) {
+      if (page === "catalog") {
+        return <Catalog user={null} />;
+      }
+
       if (page === "register") {
         return (
           <Register onRegistered={() => setPage("login")} />
@@ -92,6 +100,9 @@ export default function App() {
 
         case "payment-methods":
           return <PaymentMethods />;
+
+        case "catalog":
+          return <Catalog user={user} />;
 
         case "cart":
           return <Cart />;
@@ -112,6 +123,11 @@ export default function App() {
       if (page === "employees" && isManager) {
         return <Employees />;
       }
+
+      if (page === "catalog") return <Catalog user={user} />;
+      if (page === "inventory") return <Inventory user={user} />;
+      if (page === "supplier-orders") return <SupplierOrders user={user} />;
+      if (page === "part-editor" && isManager) return <PartEditor />;
 
       return (
         <main className="container">
@@ -145,6 +161,10 @@ export default function App() {
               <button onClick={() => setPage("register")}>
                 Register
               </button>
+
+              <button onClick={() => setPage("catalog")}>
+                Browse Catalog
+              </button>
             </>
           )}
 
@@ -152,6 +172,10 @@ export default function App() {
             <>
               <button onClick={() => setPage("home")}>
                 Home
+              </button>
+
+              <button onClick={() => setPage("catalog")}>
+                Catalog
               </button>
 
               <button onClick={() => setPage("cart")}>
@@ -173,6 +197,24 @@ export default function App() {
               <button onClick={() => setPage("home")}>
                 Home
               </button>
+
+              <button onClick={() => setPage("catalog")}>
+                Catalog
+              </button>
+
+              <button onClick={() => setPage("inventory")}>
+                Inventory
+              </button>
+
+              <button onClick={() => setPage("supplier-orders")}>
+                Supplier Orders
+              </button>
+
+              {isManager && (
+                <button onClick={() => setPage("part-editor")}>
+                  Part Maintenance
+                </button>
+              )}
 
               {isManager && (
                 <button onClick={() => setPage("employees")}>

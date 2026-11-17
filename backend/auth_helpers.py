@@ -40,3 +40,8 @@ def employee_required(allowed_roles=None):
 
         return wrapper
     return decorator
+
+
+# Admin may act on any store; everyone else only on their own store.
+def can_access_store(store_id):
+    return session.get("role") == "Admin" or session.get("store_id") == store_id
