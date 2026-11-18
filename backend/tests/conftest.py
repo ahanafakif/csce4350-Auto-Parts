@@ -47,6 +47,10 @@ def database():
         )
     with _connect(TEST_DB, autocommit=True) as conn:
         conn.execute((DATABASE / "schema.sql").read_text())
+
+        for migration in sorted((DATABASE / "migrations").glob("*.sql")):
+            conn.execute(migration.read_text())
+
     yield
 
 

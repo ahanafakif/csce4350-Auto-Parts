@@ -11,6 +11,8 @@ from routes.suppliers import suppliers
 from routes.parts import parts
 from routes.inventory import inventory
 from routes.store_orders import store_orders
+from routes.orders import orders
+from routes.admin_orders import admin_orders
 from auth_helpers import employee_required
 
 app = Flask(__name__)
@@ -30,6 +32,8 @@ app.register_blueprint(suppliers)
 app.register_blueprint(parts)
 app.register_blueprint(inventory)
 app.register_blueprint(store_orders)
+app.register_blueprint(orders)
+app.register_blueprint(admin_orders)
 
 
 @app.get("/api/health")

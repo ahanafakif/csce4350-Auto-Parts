@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import Login from "./pages/Login";
@@ -11,6 +10,8 @@ import Catalog from "./pages/Catalog";
 import PartEditor from "./pages/PartEditor";
 import Inventory from "./pages/Inventory";
 import SupplierOrders from "./pages/SupplierOrders";
+import OrderHistory from "./pages/OrderHistory";
+import ManageOrders from "./pages/ManageOrders";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -50,7 +51,7 @@ export default function App() {
   async function handleLogout() {
     try {
       const response = await fetch("/api/auth/logout", {
-        method: "POST"
+        method: "POST",
       });
 
       if (!response.ok) {
@@ -73,8 +74,7 @@ export default function App() {
   const isCustomer = user?.account_type === "customer";
   const isEmployee = user?.account_type === "employee";
 
-  const isManager = isEmployee &&
-    ["Manager", "Admin"].includes(user.role);
+  const isManager = isEmployee && ["Manager", "Admin"].includes(user.role);
 
   function renderPage() {
     // Public pages: Login and customer registration only
@@ -84,9 +84,7 @@ export default function App() {
       }
 
       if (page === "register") {
-        return (
-          <Register onRegistered={() => setPage("login")} />
-        );
+        return <Register onRegistered={() => setPage("login")} />;
       }
 
       return <Login onLogin={handleLogin} />;
@@ -106,6 +104,9 @@ export default function App() {
 
         case "cart":
           return <Cart />;
+
+        case "orders":
+          return <OrderHistory />;
 
         default:
           return (
@@ -129,6 +130,10 @@ export default function App() {
       if (page === "supplier-orders") return <SupplierOrders user={user} />;
       if (page === "part-editor" && isManager) return <PartEditor />;
 
+      if (page === "customer-orders") {
+        return <ManageOrders user={user} />;
+      }
+
       return (
         <main className="container">
           <h1>Employee Dashboard</h1>
@@ -147,44 +152,34 @@ export default function App() {
       <header style={{ padding: "15px" }}>
         <h2>Retail Auto Parts System</h2>
 
-        <nav style={{
-          display: "flex",
-          gap: "10px",
-          flexWrap: "wrap"
-        }}>
+        <nav
+          style={{
+            display: "flex",
+            gap: "10px",
+            flexWrap: "wrap",
+          }}
+        >
           {!user && (
             <>
-              <button onClick={() => setPage("login")}>
-                Login
-              </button>
+              <button onClick={() => setPage("login")}>Login</button>
 
-              <button onClick={() => setPage("register")}>
-                Register
-              </button>
+              <button onClick={() => setPage("register")}>Register</button>
 
-              <button onClick={() => setPage("catalog")}>
-                Browse Catalog
-              </button>
+              <button onClick={() => setPage("catalog")}>Browse Catalog</button>
             </>
           )}
 
           {isCustomer && (
             <>
-              <button onClick={() => setPage("home")}>
-                Home
-              </button>
+              <button onClick={() => setPage("home")}>Home</button>
 
-              <button onClick={() => setPage("catalog")}>
-                Catalog
-              </button>
+              <button onClick={() => setPage("catalog")}>Catalog</button>
 
-              <button onClick={() => setPage("cart")}>
-                Cart / Checkout
-              </button>
+              <button onClick={() => setPage("cart")}>Cart / Checkout</button>
 
-              <button onClick={() => setPage("profile")}>
-                My Profile
-              </button>
+              <button onClick={() => setPage("orders")}>My Orders</button>
+
+              <button onClick={() => setPage("profile")}>My Profile</button>
 
               <button onClick={() => setPage("payment-methods")}>
                 Payment Methods
@@ -194,20 +189,18 @@ export default function App() {
 
           {isEmployee && (
             <>
-              <button onClick={() => setPage("home")}>
-                Home
-              </button>
+              <button onClick={() => setPage("home")}>Home</button>
 
-              <button onClick={() => setPage("catalog")}>
-                Catalog
-              </button>
+              <button onClick={() => setPage("catalog")}>Catalog</button>
 
-              <button onClick={() => setPage("inventory")}>
-                Inventory
-              </button>
+              <button onClick={() => setPage("inventory")}>Inventory</button>
 
               <button onClick={() => setPage("supplier-orders")}>
                 Supplier Orders
+              </button>
+
+              <button onClick={() => setPage("customer-orders")}>
+                Customer Orders
               </button>
 
               {isManager && (
@@ -224,11 +217,7 @@ export default function App() {
             </>
           )}
 
-          {user && (
-            <button onClick={handleLogout}>
-              Logout
-            </button>
-          )}
+          {user && <button onClick={handleLogout}>Logout</button>}
         </nav>
       </header>
 

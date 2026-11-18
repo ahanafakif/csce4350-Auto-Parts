@@ -183,7 +183,7 @@ export default function Cart() {
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  if (showCheckout && ready && items.length > 0 && !invalidCart) {
+  if (showCheckout && ready) {
     return (
       <Checkout
         items={items}
@@ -192,6 +192,7 @@ export default function Cart() {
           store_name: catalog.store_name,
         }}
         onBack={() => setShowCheckout(false)}
+        onOrderCreated={() => setCart((current) => ({ ...current, lines: [] }))}
       />
     );
   }
