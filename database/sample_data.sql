@@ -205,7 +205,7 @@ INSERT INTO customer_order (order_id, customer_id, store_id, order_date,
     '5531 Lebanon Rd', 'Frisco',     'TX', '75034'),
 (3, 3, 1, '2026-10-05 09:03:00', 'Shipped',
     '870 S Mill St',   'Lewisville', 'TX', '75057'),
-(4, 1, 1, '2026-10-14 17:41:00', 'Returned',
+(4, 1, 1, '2026-10-14 17:41:00', 'Delivered',
     '2214 Oakland St', 'Denton',     'TX', '76201'),
 (5, 4, 2, '2026-10-18 12:16:00', 'Paid',
     '1140 Legacy Dr',  'Plano',      'TX', '75024'),
@@ -238,7 +238,9 @@ INSERT INTO order_line (order_id, part_id, quantity, unit_price, line_discount) 
 
 -- ---------------------------------------------------------------------
 -- 10. payment (Reqs 1.7, 2.4)
--- Order 4 is Refunded, matching its 'Returned' status.
+-- Order 4 is only partially returned (1 of 2 rotors, $89.50 refunded), so
+-- the order stays 'Delivered' and its payment stays 'Captured'. The app
+-- only sets Returned/Refunded once every line is fully refunded.
 -- Order 6 was DECLINED with no saved card on file (Victor has none),
 -- which is why that order is Cancelled -- and it exercises the
 -- nullable payment_method_id.
@@ -248,7 +250,7 @@ INSERT INTO payment (payment_id, order_id, payment_method_id, payment_type,
 (1, 1, 1,    'Credit Card',  90.97, '2026-09-12 10:24:30', 'Captured', 'AUTH-5F3C9A21'),
 (2, 2, 3,    'Credit Card', 259.95, '2026-09-28 14:52:18', 'Captured', 'AUTH-7B1D4E88'),
 (3, 3, 4,    'Credit Card', 214.24, '2026-10-05 09:03:44', 'Captured', 'AUTH-2C8A6F05'),
-(4, 4, 2,    'Credit Card', 179.00, '2026-10-14 17:41:22', 'Refunded', 'AUTH-9E4B7C63'),
+(4, 4, 2,    'Credit Card', 179.00, '2026-10-14 17:41:22', 'Captured', 'AUTH-9E4B7C63'),
 (5, 5, 5,    'Credit Card', 305.49, '2026-10-18 12:16:09', 'Captured', 'AUTH-1A7D3B40'),
 (6, 6, NULL, 'Credit Card', 154.75, '2026-10-20 19:08:51', 'Declined', NULL);
 -- (no payment row exists for any order that was never submitted --

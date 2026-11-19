@@ -22,10 +22,13 @@ For a new, empty development database named `autoparts`, run these files in orde
 1. `database/schema.sql`
 2. `database/sample_data.sql`
 3. `database/migrations/001_checkout_requests.sql`
+4. `database/migrations/002_fix_sample_order_4_status.sql` (no-op on fresh data; included for consistency)
 
 The schema and sample-data scripts reset data. Do not rerun them on a working database containing accounts or orders you want to keep.
 
 For an existing database that already has the base tables and data, apply the checkout migration only if it has not been applied. It creates the table used to prevent duplicate checkout requests.
+
+Also apply `database/migrations/002_fix_sample_order_4_status.sql` to existing databases. It changes sample order #4 from Returned/Refunded to Delivered/Captured, since only 1 of its 2 rotors ($89.50) was refunded. It is safe to re-run and does not reset data.
 
 ## Backend configuration
 
