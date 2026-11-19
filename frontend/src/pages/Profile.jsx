@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 // Customer profile viewing and editing
 export default function Profile() {
@@ -40,7 +40,7 @@ export default function Profile() {
   function handleChange(event) {
     setForm({
       ...form,
-      [event.target.name]: event.target.value
+      [event.target.name]: event.target.value,
     });
   }
 
@@ -58,8 +58,8 @@ export default function Profile() {
           ...form,
           preferred_store_id: form.preferred_store_id
             ? Number(form.preferred_store_id)
-            : null
-        })
+            : null,
+        }),
       });
 
       const data = await response.json();
@@ -93,7 +93,7 @@ export default function Profile() {
     ["street_address", "Street Address"],
     ["city", "City"],
     ["state", "State"],
-    ["postal_code", "ZIP Code"]
+    ["postal_code", "ZIP Code"],
   ];
 
   return (
@@ -117,7 +117,7 @@ export default function Profile() {
               style={{
                 display: "block",
                 width: "100%",
-                padding: "10px"
+                padding: "10px",
               }}
             />
           </label>
@@ -132,15 +132,12 @@ export default function Profile() {
             style={{
               display: "block",
               width: "100%",
-              padding: "10px"
+              padding: "10px",
             }}
           >
             <option value="">No preference</option>
-            {stores.map(store => (
-              <option
-                key={store.store_id}
-                value={store.store_id}
-              >
+            {stores.map((store) => (
+              <option key={store.store_id} value={store.store_id}>
                 {store.store_name} - {store.city}
               </option>
             ))}

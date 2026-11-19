@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 export default function Checkout({ items, store, onBack, onOrderCreated }) {
   const [methods, setMethods] = useState([]);

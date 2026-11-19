@@ -2,6 +2,17 @@
 
 Retail auto-parts application using React, Flask, and PostgreSQL.
 
+## Current checkout and order setup
+
+Checkout, customer orders, cancellation, delivery, returns, and order reports
+are now connected to PostgreSQL. Payments and refunds are simulated.
+
+See [Ahanaf’s setup and testing guide](docs/Ahanaf_setup_and_testing.md)
+and the [API contract](docs/api_contract.md) for the current implementation.
+
+The older progress and demo-checkout sections below describe the initial
+prototype and need team revision.
+
 ## Team
 
 - Caden Walters

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Checkout from "./Checkout";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 const CART_KEY = "autoparts-store-cart-v2";
 

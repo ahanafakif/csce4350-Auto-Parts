@@ -3,7 +3,7 @@ from werkzeug.security import generate_password_hash
 from psycopg.errors import UniqueViolation, ForeignKeyViolation
 from datetime import date
 from db import get_db_connection
-from auth_helpers import employee_required
+from auth_helpers import employee_required, can_access_store
 
 employees = Blueprint("employees", __name__)
 
@@ -21,8 +21,12 @@ def get_employees():
                            email, phone, hire_date,
                            employment_status, role, username
                     FROM employee
+                    WHERE (%s OR store_id = %s)
                     ORDER BY employee_id
-                """)
+                """, (
+                    session["role"] == "Admin",
+                    session["store_id"],
+                ))
 
                 rows = cur.fetchall()
 
@@ -109,11 +113,16 @@ def add_employee():
     if type(store_id) is not int or store_id <= 0:
         return jsonify({"error": "Invalid store ID"}), 400
 
-    # Hash the password before inserting the employee
+    if not can_access_store(store_id):
+        return jsonify({
+            "error": "You cannot create employees for another store."
+        }), 403
+
+    # Hash the password before inserting the employee.
     password_hash = generate_password_hash(
-    data["password"],
-    method="pbkdf2:sha256:1000000"
-)
+        data["password"],
+        method="pbkdf2:sha256:1000000",
+    )
 
     try:
         with get_db_connection() as conn:
@@ -218,7 +227,7 @@ def update_employee(employee_id):
 
                 # Get the employee's current role
                 cur.execute("""
-                    SELECT role
+                    SELECT role, store_id
                     FROM employee
                     WHERE employee_id = %s
                     FOR UPDATE
@@ -228,6 +237,14 @@ def update_employee(employee_id):
 
                 if not existing:
                     return jsonify({"error": "Employee not found"}), 404
+                if (
+                    not can_access_store(existing[1])
+                    or not can_access_store(store_id)
+                ):
+                    return jsonify({
+                        "error": "You cannot edit or transfer employees "
+                                 "outside your store."
+                    }), 403
 
                 # Managers cannot edit Admin accounts or assign Admin roles
                 if session["role"] != "Admin":
@@ -292,7 +309,7 @@ def update_employee_status(employee_id):
             with conn.cursor() as cur:
                 # Check the employee's existing role
                 cur.execute("""
-                    SELECT role
+                    SELECT role, store_id
                     FROM employee
                     WHERE employee_id = %s
                     FOR UPDATE
@@ -302,6 +319,11 @@ def update_employee_status(employee_id):
 
                 if not employee:
                     return jsonify({"error": "Employee not found"}), 404
+                
+                if not can_access_store(employee[1]):
+                    return jsonify({
+                        "error": "You cannot manage employees from this store."
+                    }), 403
 
                 # Only Admins can change Admin account statuses
                 if employee[0] == "Admin" and session["role"] != "Admin":
@@ -335,10 +357,14 @@ def employee_status_report():
                     FROM store s
                     LEFT JOIN employee e
                         ON s.store_id = e.store_id
+                    WHERE (%s OR s.store_id = %s)
                     GROUP BY s.store_id, s.store_name,
                              e.employment_status
                     ORDER BY s.store_id, e.employment_status
-                """)
+                """, (
+                    session["role"] == "Admin",
+                    session["store_id"],
+                ))
 
                 rows = cur.fetchall()
 

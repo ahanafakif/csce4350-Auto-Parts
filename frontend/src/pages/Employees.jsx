@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 const emptyEmployee = {
   first_name: "",
@@ -11,13 +11,16 @@ const emptyEmployee = {
   store_id: 1,
   role: "Clerk",
   username: "",
-  password: ""
+  password: "",
 };
 
-export default function Employees() {
+export default function Employees({ user }) {
   const [employees, setEmployees] = useState([]);
   const [report, setReport] = useState([]);
-  const [form, setForm] = useState({ ...emptyEmployee });
+  const [form, setForm] = useState({
+    ...emptyEmployee,
+    store_id: user.store_id,
+  });
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -51,8 +54,54 @@ export default function Employees() {
   }
 
   useEffect(() => {
-    loadEmployees();
-    loadReport();
+    const controller = new AbortController();
+
+    async function loadInitialEmployees() {
+      try {
+        const response = await fetch("/api/employees", {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+
+        if (controller.signal.aborted) return;
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load employees.");
+        }
+
+        setEmployees(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setMessage(err.message || "Unable to load employees.");
+        }
+      }
+    }
+
+    async function loadInitialReport() {
+      try {
+        const response = await fetch("/api/employees/status-report", {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+
+        if (controller.signal.aborted) return;
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load employee report.");
+        }
+
+        setReport(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setMessage(err.message || "Unable to load employee report.");
+        }
+      }
+    }
+
+    loadInitialEmployees();
+    loadInitialReport();
+
+    return () => controller.abort();
   }, []);
 
   function handleChange(event) {
@@ -61,7 +110,7 @@ export default function Employees() {
   }
 
   function resetForm() {
-    setForm({ ...emptyEmployee });
+    setForm({ ...emptyEmployee, store_id: user.store_id });
     setEditingId(null);
   }
 
@@ -72,7 +121,7 @@ export default function Employees() {
       ...employee,
       email: employee.email || "",
       phone: employee.phone || "",
-      password: ""
+      password: "",
     });
     setMessage("");
   }
@@ -83,9 +132,7 @@ export default function Employees() {
     setMessage("");
     setLoading(true);
 
-    const url = editingId
-      ? `/api/employees/${editingId}`
-      : "/api/employees";
+    const url = editingId ? `/api/employees/${editingId}` : "/api/employees";
 
     try {
       const response = await fetch(url, {
@@ -93,8 +140,8 @@ export default function Employees() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          store_id: Number(form.store_id)
-        })
+          store_id: Number(form.store_id),
+        }),
       });
 
       const data = await response.json();
@@ -125,9 +172,9 @@ export default function Employees() {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            employment_status: newStatus
-          })
-        }
+            employment_status: newStatus,
+          }),
+        },
       );
 
       const data = await response.json();
@@ -150,7 +197,7 @@ export default function Employees() {
     ["email", "Email"],
     ["phone", "Phone"],
     ["store_id", "Store ID"],
-    ["username", "Username"]
+    ["username", "Username"],
   ];
 
   return (
@@ -162,18 +209,16 @@ export default function Employees() {
 
       <h2>Employee Directory</h2>
 
-      {employees.length === 0 && (
-        <p>No employees available.</p>
-      )}
+      {employees.length === 0 && <p>No employees available.</p>}
 
-      {employees.map(employee => (
+      {employees.map((employee) => (
         <div
           key={employee.employee_id}
           style={{
             border: "1px solid #aaa",
             borderRadius: "6px",
             padding: "15px",
-            marginBottom: "12px"
+            marginBottom: "12px",
           }}
         >
           <strong>
@@ -181,8 +226,7 @@ export default function Employees() {
           </strong>
 
           <p>
-            ID: {employee.employee_id} |
-            Store: {employee.store_id}
+            ID: {employee.employee_id} | Store: {employee.store_id}
           </p>
 
           <p>
@@ -190,25 +234,18 @@ export default function Employees() {
           </p>
 
           <p>
-            Role: {employee.role} |
-            Status: {employee.employment_status}
+            Role: {employee.role} | Status: {employee.employment_status}
           </p>
 
-          <p>
-            Username: {employee.username}
-          </p>
+          <p>Username: {employee.username}</p>
 
-          <button onClick={() => startEditing(employee)}>
-            Edit
-          </button>
+          <button onClick={() => startEditing(employee)}>Edit</button>
 
           <label style={{ marginLeft: "12px" }}>
             Change Status:{" "}
             <select
               value={employee.employment_status}
-              onChange={e =>
-                changeStatus(employee, e.target.value)
-              }
+              onChange={(e) => changeStatus(employee, e.target.value)}
             >
               <option value="Active">Active</option>
               <option value="On Leave">On Leave</option>
@@ -218,16 +255,14 @@ export default function Employees() {
         </div>
       ))}
 
-      <h2>
-        {editingId ? "Edit Employee" : "Add New Employee"}
-      </h2>
+      <h2>{editingId ? "Edit Employee" : "Add New Employee"}</h2>
 
       <form
         onSubmit={handleSubmit}
         style={{
           display: "grid",
           gap: "12px",
-          maxWidth: "450px"
+          maxWidth: "450px",
         }}
       >
         {fields.map(([name, label]) => (
@@ -236,10 +271,14 @@ export default function Employees() {
             <input
               name={name}
               type={
-                name === "store_id" ? "number" :
-                name === "email" ? "email" : "text"
+                name === "store_id"
+                  ? "number"
+                  : name === "email"
+                    ? "email"
+                    : "text"
               }
               value={form[name] ?? ""}
+              readOnly={name === "store_id" && user.role !== "Admin"}
               onChange={handleChange}
               required={!["email", "phone"].includes(name)}
             />
@@ -248,11 +287,7 @@ export default function Employees() {
 
         <label>
           Employee Role
-          <select
-            name="role"
-            value={form.role}
-            onChange={handleChange}
-          >
+          <select name="role" value={form.role} onChange={handleChange}>
             <option value="Clerk">Clerk</option>
             <option value="Manager">Manager</option>
             <option value="Admin">Admin</option>
@@ -274,8 +309,7 @@ export default function Employees() {
         )}
 
         <button type="submit" disabled={loading}>
-          {loading ? "Saving..." :
-            editingId ? "Save Changes" : "Add Employee"}
+          {loading ? "Saving..." : editingId ? "Save Changes" : "Add Employee"}
         </button>
 
         {editingId && (

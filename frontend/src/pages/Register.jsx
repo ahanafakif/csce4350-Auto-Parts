@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 // Customer registration form
 export default function Register({ onRegistered }) {
@@ -12,7 +13,7 @@ export default function Register({ onRegistered }) {
     street_address: "",
     city: "",
     state: "",
-    postal_code: ""
+    postal_code: "",
   });
 
   const [message, setMessage] = useState("");
@@ -21,7 +22,7 @@ export default function Register({ onRegistered }) {
   function handleChange(event) {
     setForm({
       ...form,
-      [event.target.name]: event.target.value
+      [event.target.name]: event.target.value,
     });
   }
 
@@ -34,13 +35,13 @@ export default function Register({ onRegistered }) {
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
+        body: JSON.stringify(form),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-          onRegistered();
+        onRegistered();
       } else {
         setMessage(data.error || "Registration failed.");
       }
@@ -56,9 +57,10 @@ export default function Register({ onRegistered }) {
       <h1>Customer Registration</h1>
       <p>Create an account to order auto parts.</p>
 
-      <form onSubmit={handleSubmit}
-        style={{ display: "grid", gap: "12px", maxWidth: "450px" }}>
-
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: "grid", gap: "12px", maxWidth: "450px" }}
+      >
         {[
           ["first_name", "First Name"],
           ["last_name", "Last Name"],
@@ -69,7 +71,7 @@ export default function Register({ onRegistered }) {
           ["street_address", "Street Address"],
           ["city", "City"],
           ["state", "State (TX)"],
-          ["postal_code", "ZIP Code"]
+          ["postal_code", "ZIP Code"],
         ].map(([name, label]) => (
           <label key={name}>
             {label}
@@ -77,9 +79,11 @@ export default function Register({ onRegistered }) {
               style={{ display: "block", width: "100%", padding: "10px" }}
               name={name}
               type={
-                name === "password" ? "password"
-                : name === "email" ? "email"
-                : "text"
+                name === "password"
+                  ? "password"
+                  : name === "email"
+                    ? "email"
+                    : "text"
               }
               value={form[name]}
               onChange={handleChange}

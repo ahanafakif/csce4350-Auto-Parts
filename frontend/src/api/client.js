@@ -1,4 +1,5 @@
 // Small fetch wrapper: always returns { ok, status, data } and never throws.
+import { csrfFetch as fetch } from "./csrfFetch";
 export async function api(path, options = {}) {
   try {
     const response = await fetch(path, {
@@ -24,5 +25,4 @@ export async function api(path, options = {}) {
   }
 }
 
-export const errorText = (result, fallback) =>
-  result?.data?.error || fallback;
+export const errorText = (result, fallback) => result?.data?.error || fallback;

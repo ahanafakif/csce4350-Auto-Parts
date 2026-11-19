@@ -9,7 +9,27 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from flask.testing import FlaskClient
 from dotenv import load_dotenv
+
+class CSRFClient(FlaskClient):
+    def open(self, *args, **kwargs):
+        method = kwargs.get("method", "GET").upper()
+
+        if method not in ("GET", "HEAD", "OPTIONS"):
+            token_response = super().open(
+                "/api/csrf-token", method="GET"
+            )
+            assert token_response.status_code == 200
+
+            headers = dict(kwargs.get("headers") or {})
+            headers.setdefault(
+                "X-CSRF-Token",
+                token_response.get_json()["csrf_token"],
+            )
+            kwargs["headers"] = headers
+
+        return super().open(*args, **kwargs)
 
 BACKEND = Path(__file__).resolve().parents[1]
 DATABASE = BACKEND.parent / "database"
@@ -71,6 +91,7 @@ def db():
 def app():
     import app as app_module
     app_module.app.config["TESTING"] = True
+    app_module.app.test_client_class = CSRFClient
     return app_module.app
 
 

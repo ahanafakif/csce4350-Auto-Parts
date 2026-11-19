@@ -13,7 +13,10 @@ from routes.inventory import inventory
 from routes.store_orders import store_orders
 from routes.orders import orders
 from routes.admin_orders import admin_orders
+from routes.returns import returns
+from routes.reports import reports
 from auth_helpers import employee_required
+from csrf import init_csrf
 
 app = Flask(__name__)
 
@@ -22,6 +25,7 @@ load_dotenv()
 app.secret_key = os.environ["SECRET_KEY"]
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+init_csrf(app)
 
 app.register_blueprint(auth)
 app.register_blueprint(checkout)
@@ -34,6 +38,8 @@ app.register_blueprint(inventory)
 app.register_blueprint(store_orders)
 app.register_blueprint(orders)
 app.register_blueprint(admin_orders)
+app.register_blueprint(returns)
+app.register_blueprint(reports)
 
 
 @app.get("/api/health")

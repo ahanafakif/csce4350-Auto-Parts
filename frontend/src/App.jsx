@@ -12,6 +12,9 @@ import Inventory from "./pages/Inventory";
 import SupplierOrders from "./pages/SupplierOrders";
 import OrderHistory from "./pages/OrderHistory";
 import ManageOrders from "./pages/ManageOrders";
+import Returns from "./pages/Returns";
+import OrdersReport from "./pages/OrdersReport";
+import { csrfFetch as fetch } from "./api/csrfFetch";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -122,7 +125,7 @@ export default function App() {
     // Employee workspace
     if (isEmployee) {
       if (page === "employees" && isManager) {
-        return <Employees />;
+        return <Employees user={user} />;
       }
 
       if (page === "catalog") return <Catalog user={user} />;
@@ -132,6 +135,14 @@ export default function App() {
 
       if (page === "customer-orders") {
         return <ManageOrders user={user} />;
+      }
+
+      if (page === "returns") {
+        return <Returns />;
+      }
+
+      if (page === "order-reports") {
+        return <OrdersReport user={user} />;
       }
 
       return (
@@ -201,6 +212,12 @@ export default function App() {
 
               <button onClick={() => setPage("customer-orders")}>
                 Customer Orders
+              </button>
+
+              <button onClick={() => setPage("returns")}>Returns</button>
+
+              <button onClick={() => setPage("order-reports")}>
+                Order Reports
               </button>
 
               {isManager && (

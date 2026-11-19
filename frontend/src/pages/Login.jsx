@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -20,8 +20,8 @@ export default function Login({ onLogin }) {
         body: JSON.stringify({
           username,
           password,
-          account_type: accountType
-        })
+          account_type: accountType,
+        }),
       });
 
       const data = await response.json();
@@ -41,7 +41,6 @@ export default function Login({ onLogin }) {
       }
 
       onLogin(sessionData);
-
     } catch {
       setMessage("Unable to connect to the server.");
     } finally {
@@ -61,7 +60,7 @@ export default function Login({ onLogin }) {
           Account Type
           <select
             value={accountType}
-            onChange={e => setAccountType(e.target.value)}
+            onChange={(e) => setAccountType(e.target.value)}
           >
             <option value="customer">Customer</option>
             <option value="employee">Employee</option>
@@ -72,7 +71,7 @@ export default function Login({ onLogin }) {
           Username
           <input
             value={username}
-            onChange={e => setUsername(e.target.value)}
+            onChange={(e) => setUsername(e.target.value)}
             required
           />
         </label>
@@ -82,7 +81,7 @@ export default function Login({ onLogin }) {
           <input
             type="password"
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             required
           />
         </label>

@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { csrfFetch as fetch } from "../api/csrfFetch";
 
 const emptyCard = {
   card_brand: "Visa",
@@ -7,7 +7,7 @@ const emptyCard = {
   exp_month: 12,
   exp_year: 2028,
   billing_postal_code: "",
-  is_default: false
+  is_default: false,
 };
 
 export default function PaymentMethods() {
@@ -34,7 +34,31 @@ export default function PaymentMethods() {
   }
 
   useEffect(() => {
-    loadMethods();
+    const controller = new AbortController();
+
+    async function loadInitialMethods() {
+      try {
+        const response = await fetch("/api/payment-methods", {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+
+        if (controller.signal.aborted) return;
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load cards.");
+        }
+
+        setMethods(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setMessage(err.message || "Unable to load cards.");
+        }
+      }
+    }
+
+    loadInitialMethods();
+    return () => controller.abort();
   }, []);
 
   function handleChange(event) {
@@ -42,7 +66,7 @@ export default function PaymentMethods() {
 
     setForm({
       ...form,
-      [name]: type === "checkbox" ? checked : value
+      [name]: type === "checkbox" ? checked : value,
     });
   }
 
@@ -63,8 +87,8 @@ export default function PaymentMethods() {
         body: JSON.stringify({
           ...form,
           exp_month: Number(form.exp_month),
-          exp_year: Number(form.exp_year)
-        })
+          exp_year: Number(form.exp_year),
+        }),
       });
 
       const data = await response.json();
@@ -92,7 +116,7 @@ export default function PaymentMethods() {
       exp_month: card.exp_month,
       exp_year: card.exp_year,
       billing_postal_code: card.billing_postal_code,
-      is_default: card.is_default
+      is_default: card.is_default,
     });
 
     setEditingId(card.payment_method_id);
@@ -108,10 +132,9 @@ export default function PaymentMethods() {
     setMessage("");
 
     try {
-      const response = await fetch(
-        `/api/payment-methods/${id}`,
-        { method: "DELETE" }
-      );
+      const response = await fetch(`/api/payment-methods/${id}`, {
+        method: "DELETE",
+      });
 
       const data = await response.json();
 
@@ -139,43 +162,34 @@ export default function PaymentMethods() {
 
       <h2>Your Saved Cards</h2>
 
-      {methods.length === 0 && (
-        <p>No saved payment methods found.</p>
-      )}
+      {methods.length === 0 && <p>No saved payment methods found.</p>}
 
-      {methods.map(card => (
+      {methods.map((card) => (
         <div
           key={card.payment_method_id}
           style={{
             border: "1px solid #aaa",
             padding: "15px",
             marginBottom: "12px",
-            borderRadius: "6px"
+            borderRadius: "6px",
           }}
         >
           <strong>
             {card.card_brand} ending in {card.card_last_four}
           </strong>
-
           {card.is_default && <span> (Default)</span>}
-
           <p>
             Expires: {card.exp_month}/{card.exp_year}
           </p>
           <p>Billing ZIP: {card.billing_postal_code}</p>
-
-          <button onClick={() => startEditing(card)}>
-            Edit
-          </button>{" "}
+          <button onClick={() => startEditing(card)}>Edit</button>{" "}
           <button onClick={() => deleteCard(card.payment_method_id)}>
             Delete
           </button>
         </div>
       ))}
 
-      <h2>
-        {editingId ? "Edit Payment Method" : "Add Payment Method"}
-      </h2>
+      <h2>{editingId ? "Edit Payment Method" : "Add Payment Method"}</h2>
 
       <form
         onSubmit={handleSubmit}
@@ -188,7 +202,7 @@ export default function PaymentMethods() {
             value={form.card_brand}
             onChange={handleChange}
           >
-            {["Visa", "Mastercard", "Amex", "Discover"].map(brand => (
+            {["Visa", "Mastercard", "Amex", "Discover"].map((brand) => (
               <option key={brand} value={brand}>
                 {brand}
               </option>
@@ -200,7 +214,7 @@ export default function PaymentMethods() {
           ["card_last_four", "Last Four Digits"],
           ["exp_month", "Expiration Month"],
           ["exp_year", "Expiration Year"],
-          ["billing_postal_code", "Billing ZIP Code"]
+          ["billing_postal_code", "Billing ZIP Code"],
         ].map(([name, label]) => (
           <label key={name}>
             {label}
@@ -247,9 +261,7 @@ export default function PaymentMethods() {
 
       {message && <p role="status">{message}</p>}
 
-      <p>
-        Demo only. Do not enter real payment card information.
-      </p>
+      <p>Demo only. Do not enter real payment card information.</p>
     </main>
   );
 }
