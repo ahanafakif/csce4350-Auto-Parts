@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import Checkout from "./Checkout";
 import { csrfFetch as fetch } from "../api/csrfFetch";
@@ -128,7 +129,6 @@ export default function Cart() {
   }
 
   const ready = catalog !== null && catalog.store_id === cart.storeId;
-
   const parts = ready ? catalog.parts : [];
 
   const items = cart.lines.map((line) => {
@@ -193,7 +193,7 @@ export default function Cart() {
           store_name: catalog.store_name,
         }}
         onBack={() => setShowCheckout(false)}
-        onOrderCreated={() => setCart((current) => ({ ...current, lines: [] }))}
+        onOrderCreated={() => saveCart({ ...cart, lines: [] })}
       />
     );
   }
@@ -201,12 +201,7 @@ export default function Cart() {
   return (
     <main className="container">
       <p className="brand">AUTO PARTS</p>
-      <h1>Parts and cart</h1>
-
-      <p className="notice">
-        Parts and availability come from the database. Checkout is still a
-        preview; no stock is reserved and no orders are created.
-      </p>
+      <h1>Your Cart</h1>
 
       <label>
         <strong>Choose your store </strong>
@@ -225,134 +220,104 @@ export default function Cart() {
       {error && <p role="alert">{error} Try refreshing the page.</p>}
       {storageError && <p role="alert">{storageError}</p>}
 
-      {!cart.storeId && <p>Select a store to browse its parts.</p>}
-      {cart.storeId && !ready && !error && <p>Loading parts…</p>}
+      {!cart.storeId && (
+        <p>Select a store to view your cart.</p>
+      )}
+
+      {cart.storeId && !ready && !error && (
+        <p>Loading cart…</p>
+      )}
 
       {ready && (
-        <>
-          <section className="panel" style={{ marginTop: 24 }}>
-            <h2>Parts at {catalog.store_name}</h2>
+        <div className="cart-layout" style={{ marginTop: 24 }}>
+          <section className="panel">
+            <h2>Your cart ({itemCount})</h2>
 
-            {parts.length === 0 && <p>No parts are available.</p>}
+            {items.length === 0 && (
+              <p>
+                Your cart is empty. Visit the Catalog to add parts.
+              </p>
+            )}
 
-            {parts.map((part) => {
-              const quantity =
-                cart.lines.find((line) => line.part_id === part.part_id)
-                  ?.quantity ?? 0;
+            {items.map((item) => (
+              <article className="cart-item" key={item.part_id}>
+                <div className="item-info">
+                  <h3>{item.name}</h3>
+                  <p>{money(item.priceCents)} each</p>
 
-              const canAdd =
-                part.stocked && quantity < Math.min(part.stock, 999);
-
-              return (
-                <article className="cart-item" key={part.part_id}>
-                  <div className="item-info">
-                    <h3>{part.name}</h3>
-                    <p className="muted">{part.part_number}</p>
-                    <p>{money(part.priceCents)}</p>
-                    <p className="muted">
-                      {!part.stocked
-                        ? "Not stocked at this store"
-                        : part.stock === 0
-                          ? "Out of stock"
-                          : `${part.stock} available`}
+                  {(!item.available || item.quantity > item.stock) && (
+                    <p role="alert">
+                      Availability changed. Remove this item or reduce its
+                      quantity to the available amount.
                     </p>
-                  </div>
+                  )}
 
                   <button
-                    disabled={!canAdd}
-                    onClick={() => setQuantity(part.part_id, quantity + 1)}
+                    className="remove-button"
+                    onClick={() => removeItem(item.part_id)}
                   >
-                    Add to cart
+                    Remove
                   </button>
-                </article>
-              );
-            })}
+                </div>
+
+                <div className="quantity-controls">
+                  <button
+                    aria-label={`Decrease ${item.name} quantity`}
+                    disabled={item.quantity <= 1 || !item.available}
+                    onClick={() =>
+                      setQuantity(
+                        item.part_id,
+                        Math.min(item.quantity - 1, item.stock),
+                      )
+                    }
+                  >
+                    −
+                  </button>
+                  <span>{item.quantity}</span>
+                  <button
+                    aria-label={`Increase ${item.name} quantity`}
+                    disabled={
+                      !item.available ||
+                      item.quantity >= Math.min(item.stock, 999)
+                    }
+                    onClick={() =>
+                      setQuantity(item.part_id, item.quantity + 1)
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+
+                <strong>
+                  {money(item.priceCents * item.quantity)}
+                </strong>
+              </article>
+            ))}
           </section>
 
-          <div className="cart-layout" style={{ marginTop: 24 }}>
-            <section className="panel">
-              <h2>Your cart ({itemCount})</h2>
+          <aside className="panel summary">
+            <h2>Order summary</h2>
+            <p>{catalog.store_name}</p>
 
-              {items.length === 0 && <p>Your cart is empty.</p>}
+            <div className="summary-row">
+              <span>Subtotal</span>
+              <strong>{money(subtotal)}</strong>
+            </div>
 
-              {items.map((item) => (
-                <article className="cart-item" key={item.part_id}>
-                  <div className="item-info">
-                    <h3>{item.name}</h3>
-                    <p>{money(item.priceCents)} each</p>
+            <p className="muted">
+              Taxes and delivery are not included. Prices and stock must be
+              checked again when an order is placed.
+            </p>
 
-                    {(!item.available || item.quantity > item.stock) && (
-                      <p role="alert">
-                        Availability changed. Remove this item or reduce its
-                        quantity to the available amount.
-                      </p>
-                    )}
-
-                    <button
-                      className="remove-button"
-                      onClick={() => removeItem(item.part_id)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-
-                  <div className="quantity-controls">
-                    <button
-                      aria-label={`Decrease ${item.name} quantity`}
-                      disabled={item.quantity <= 1 || !item.available}
-                      onClick={() =>
-                        setQuantity(
-                          item.part_id,
-                          Math.min(item.quantity - 1, item.stock),
-                        )
-                      }
-                    >
-                      −
-                    </button>
-                    <span>{item.quantity}</span>
-                    <button
-                      aria-label={`Increase ${item.name} quantity`}
-                      disabled={
-                        !item.available ||
-                        item.quantity >= Math.min(item.stock, 999)
-                      }
-                      onClick={() =>
-                        setQuantity(item.part_id, item.quantity + 1)
-                      }
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <strong>{money(item.priceCents * item.quantity)}</strong>
-                </article>
-              ))}
-            </section>
-
-            <aside className="panel summary">
-              <h2>Order summary</h2>
-              <p>{catalog.store_name}</p>
-
-              <div className="summary-row">
-                <span>Subtotal</span>
-                <strong>{money(subtotal)}</strong>
-              </div>
-
-              <p className="muted">
-                Taxes and delivery are not included. Prices and stock must be
-                checked again when an order is placed.
-              </p>
-
-              <button
-                className="checkout-button"
-                disabled={items.length === 0 || invalidCart}
-                onClick={() => setShowCheckout(true)}
-              >
-                Continue to checkout
-              </button>
-            </aside>
-          </div>
-        </>
+            <button
+              className="checkout-button"
+              disabled={items.length === 0 || invalidCart}
+              onClick={() => setShowCheckout(true)}
+            >
+              Continue to checkout
+            </button>
+          </aside>
+        </div>
       )}
     </main>
   );

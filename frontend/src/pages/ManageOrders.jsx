@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import DeliveryEditor from "./DeliveryEditor";
 import { csrfFetch as fetch } from "../api/csrfFetch";
@@ -210,20 +211,54 @@ export default function ManageOrders({ user }) {
         </p>
       )}
 
+      {/* Delivery editor popup */}
       {deliveryOrderId !== null && (
-        <DeliveryEditor
-          key={deliveryOrderId}
-          orderId={deliveryOrderId}
-          onSaved={(message) => {
-            setActionMessage(message);
-            setDeliveryOrderId(null);
-            setRefresh((value) => value + 1);
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
           }}
-          onClose={() => {
-            setDeliveryOrderId(null);
-            setRefresh((value) => value + 1);
-          }}
-        />
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Manage delivery for order #${deliveryOrderId}`}
+            style={{
+              background: "white",
+              color: "#182230",
+              borderRadius: 8,
+              width: "100%",
+              maxWidth: 650,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: 24,
+            }}
+          >
+            <h2 style={{ marginTop: 0 }}>
+              Manage Delivery — Order #{deliveryOrderId}
+            </h2>
+
+            <DeliveryEditor
+              key={deliveryOrderId}
+              orderId={deliveryOrderId}
+              onSaved={(message) => {
+                setActionMessage(message);
+                setDeliveryOrderId(null);
+                setRefresh((value) => value + 1);
+              }}
+              onClose={() => {
+                setDeliveryOrderId(null);
+                setRefresh((value) => value + 1);
+              }}
+            />
+          </div>
+        </div>
       )}
 
       {!ready ? (
@@ -263,6 +298,7 @@ export default function ManageOrders({ user }) {
               <p>
                 <strong>Total:</strong> ${order.order_total}
               </p>
+
               {order.order_status === "Paid" &&
                 order.payment_status === "Captured" && (
                   <button
@@ -275,6 +311,7 @@ export default function ManageOrders({ user }) {
                       : "Cancel order"}
                   </button>
                 )}
+
               {["Paid", "Shipped", "Delivered"].includes(
                 order.order_status,
               ) && (

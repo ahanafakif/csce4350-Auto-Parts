@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { csrfFetch as fetch } from "../api/csrfFetch";
 
@@ -23,8 +24,12 @@ export default function OrdersReport({ user }) {
   const [loading, setLoading] = useState(false);
   const busy = useRef(false);
 
+  const assignedStoreName =
+    stores.find(
+      (store) => String(store.store_id) === String(user.store_id)
+    )?.store_name || `Store ${user.store_id}`;
+
   useEffect(() => {
-    if (!isAdmin) return;
     const controller = new AbortController();
 
     async function loadStores() {
@@ -39,14 +44,17 @@ export default function OrdersReport({ user }) {
         }
 
         setStores(data);
+        setStoreError("");
       } catch (err) {
-        if (err.name !== "AbortError") setStoreError(err.message);
+        if (err.name !== "AbortError") {
+          setStoreError(err.message);
+        }
       }
     }
 
     loadStores();
     return () => controller.abort();
-  }, [isAdmin]);
+  }, []);
 
   async function generateReport(event) {
     event.preventDefault();
@@ -127,7 +135,17 @@ export default function OrdersReport({ user }) {
                 </label>
               </p>
             ) : (
-              <p>Reports are limited to your store: {user.store_id}.</p>
+              <p>
+                <strong>
+                  Assigned Store: {assignedStoreName}
+                  {assignedStoreName !== `Store ${user.store_id}` &&
+                    ` (Store ${user.store_id})`}
+                </strong>
+                <br />
+                <span className="muted">
+                  Reports are limited to your assigned store.
+                </span>
+              </p>
             )}
 
             <p>
@@ -183,23 +201,47 @@ export default function OrdersReport({ user }) {
         <>
           <section className="panel" style={{ marginTop: 16 }}>
             <h2>Report results</h2>
+
             <p>
               Applied filters: Store {report.filters.store_id ?? "All"}
               {" | "}Status {report.filters.status ?? "All"}
               {" | "}From {report.filters.start ?? "Any date"}
               {" | "}Through {report.filters.end ?? "Any date"}
             </p>
+
             <p>
               Changing the fields above does not update these results until you
               click Generate report.
             </p>
 
-            <dl>
+            <dl
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+                gap: 16,
+                margin: "24px 0",
+              }}
+            >
               {metrics.map(([label, value]) => (
-                <div key={label} style={{ marginBottom: 10 }}>
-                  <dt>{label}</dt>
-                  <dd style={{ marginLeft: 0 }}>
-                    <strong>{value}</strong>
+                <div
+                  key={label}
+                  style={{
+                    padding: 16,
+                    border: "1px solid #dbe1e8",
+                    borderRadius: 8,
+                  }}
+                >
+                  <dt className="muted" style={{ marginBottom: 8 }}>
+                    {label}
+                  </dt>
+                  <dd
+                    style={{
+                      margin: 0,
+                      fontSize: 22,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {value}
                   </dd>
                 </div>
               ))}
@@ -209,18 +251,36 @@ export default function OrdersReport({ user }) {
               Original order totals include unpaid and cancelled orders. Net
               payments equal gross payments minus recorded refunds.
             </p>
+
             <p>{report.refund_basis}</p>
 
             <h3>Orders by status</h3>
-            <ul>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                gap: 12,
+                marginTop: 16,
+              }}
+            >
               {Object.entries(report.summary.status_counts).map(
                 ([label, count]) => (
-                  <li key={label}>
-                    {label}: {count}
-                  </li>
-                ),
+                  <div
+                    key={label}
+                    style={{
+                      padding: "10px 14px",
+                      border: "1px solid #dbe1e8",
+                      borderRadius: 8,
+                    }}
+                  >
+                    <span className="muted">{label}</span>
+                    <strong style={{ display: "block", marginTop: 4 }}>
+                      {count}
+                    </strong>
+                  </div>
+                )
               )}
-            </ul>
+            </div>
           </section>
 
           <section className="panel" style={{ marginTop: 16 }}>
@@ -243,6 +303,7 @@ export default function OrdersReport({ user }) {
                       <th scope="col">Net payments</th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {report.orders.map((order) => (
                       <tr key={order.order_id}>

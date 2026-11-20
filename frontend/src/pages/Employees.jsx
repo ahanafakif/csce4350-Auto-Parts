@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { csrfFetch as fetch } from "../api/csrfFetch";
 
@@ -22,6 +23,7 @@ export default function Employees({ user }) {
     store_id: user.store_id,
   });
   const [editingId, setEditingId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -112,9 +114,18 @@ export default function Employees({ user }) {
   function resetForm() {
     setForm({ ...emptyEmployee, store_id: user.store_id });
     setEditingId(null);
+    setShowForm(false);
   }
 
-  // Populate the form when editing an employee
+  // Open popup to create an employee
+  function startAdding() {
+    setForm({ ...emptyEmployee, store_id: user.store_id });
+    setEditingId(null);
+    setMessage("");
+    setShowForm(true);
+  }
+
+  // Open popup to edit an employee
   function startEditing(employee) {
     setEditingId(employee.employee_id);
     setForm({
@@ -124,6 +135,7 @@ export default function Employees({ user }) {
       password: "",
     });
     setMessage("");
+    setShowForm(true);
   }
 
   // Create or update an employee
@@ -132,7 +144,9 @@ export default function Employees({ user }) {
     setMessage("");
     setLoading(true);
 
-    const url = editingId ? `/api/employees/${editingId}` : "/api/employees";
+    const url = editingId
+      ? `/api/employees/${editingId}`
+      : "/api/employees";
 
     try {
       const response = await fetch(url, {
@@ -147,7 +161,12 @@ export default function Employees({ user }) {
       const data = await response.json();
 
       if (response.ok) {
-        setMessage(data.message);
+        setMessage(
+          data.message ||
+            (editingId
+              ? "Employee updated successfully."
+              : "Employee added successfully.")
+        );
         resetForm();
         await loadEmployees();
         await loadReport();
@@ -174,7 +193,7 @@ export default function Employees({ user }) {
           body: JSON.stringify({
             employment_status: newStatus,
           }),
-        },
+        }
       );
 
       const data = await response.json();
@@ -205,7 +224,15 @@ export default function Employees({ user }) {
       <h1>Employee Management</h1>
       <p>Manage employee records and employment status.</p>
 
-      {message && <p role="status">{message}</p>}
+      {message && !showForm && <p role="status">{message}</p>}
+
+      <button
+        type="button"
+        onClick={startAdding}
+        style={{ marginBottom: "20px" }}
+      >
+        Add Employee
+      </button>
 
       <h2>Employee Directory</h2>
 
@@ -239,102 +266,198 @@ export default function Employees({ user }) {
 
           <p>Username: {employee.username}</p>
 
-          <button onClick={() => startEditing(employee)}>Edit</button>
+          {(user.role === "Admin" || employee.role !== "Admin") && (
+            <>
+              <button onClick={() => startEditing(employee)}>
+                Edit
+              </button>
 
-          <label style={{ marginLeft: "12px" }}>
-            Change Status:{" "}
-            <select
-              value={employee.employment_status}
-              onChange={(e) => changeStatus(employee, e.target.value)}
-            >
-              <option value="Active">Active</option>
-              <option value="On Leave">On Leave</option>
-              <option value="Terminated">Terminated</option>
-            </select>
-          </label>
+              <label style={{ marginLeft: "12px" }}>
+                Change Status:{" "}
+                <select
+                  value={employee.employment_status}
+                  onChange={(e) =>
+                    changeStatus(employee, e.target.value)
+                  }
+                >
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Terminated">Terminated</option>
+                </select>
+              </label>
+            </>
+          )}
         </div>
       ))}
 
-      <h2>{editingId ? "Edit Employee" : "Add New Employee"}</h2>
+      {/* Popup for adding or editing employees */}
+      {showForm && (
+        <div
+          onClick={resetForm}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "20px",
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingId ? "Edit Employee" : "Add Employee"}
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              background: "white",
+              color: "black",
+              borderRadius: "8px",
+              padding: "24px",
+              width: "100%",
+              maxWidth: "500px",
+              maxHeight: "85vh",
+              overflowY: "auto",
+              boxShadow: "0 8px 32px rgba(0, 0, 0, 0.2)",
+            }}
+          >
+            <h2>
+              {editingId ? "Edit Employee" : "Add New Employee"}
+            </h2>
 
-      <form
-        onSubmit={handleSubmit}
+            {message && <p role="status">{message}</p>}
+
+            <form
+              onSubmit={handleSubmit}
+              style={{
+                display: "grid",
+                gap: "12px",
+              }}
+            >
+              {fields.map(([name, label]) => (
+                <label key={name}>
+                  {label}
+                  <input
+                    name={name}
+                    type={
+                      name === "store_id"
+                        ? "number"
+                        : name === "email"
+                          ? "email"
+                          : "text"
+                    }
+                    value={form[name] ?? ""}
+                    readOnly={
+                      name === "store_id" &&
+                      user.role !== "Admin"
+                    }
+                    onChange={handleChange}
+                    required={
+                      !["email", "phone"].includes(name)
+                    }
+                  />
+                </label>
+              ))}
+
+              <label>
+                Employee Role
+                <select
+                  name="role"
+                  value={form.role}
+                  onChange={handleChange}
+                >
+                  <option value="Clerk">Clerk</option>
+                  <option value="Manager">Manager</option>
+                  {user.role === "Admin" && (
+                    <option value="Admin">Admin</option>
+                  )}
+                </select>
+              </label>
+
+              {!editingId && (
+                <label>
+                  Initial Password
+                  <input
+                    type="password"
+                    name="password"
+                    value={form.password}
+                    onChange={handleChange}
+                    minLength={8}
+                    required
+                  />
+                </label>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "10px",
+                  marginTop: "10px",
+                }}
+              >
+                <button type="submit" disabled={loading}>
+                  {loading
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Add Employee"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* Employee status report with improved spacing */}
+      <h2
         style={{
-          display: "grid",
-          gap: "12px",
-          maxWidth: "450px",
+          marginTop: "30px",
+          marginBottom: "15px",
         }}
       >
-        {fields.map(([name, label]) => (
-          <label key={name}>
-            {label}
-            <input
-              name={name}
-              type={
-                name === "store_id"
-                  ? "number"
-                  : name === "email"
-                    ? "email"
-                    : "text"
-              }
-              value={form[name] ?? ""}
-              readOnly={name === "store_id" && user.role !== "Admin"}
-              onChange={handleChange}
-              required={!["email", "phone"].includes(name)}
-            />
-          </label>
-        ))}
+        Employee Status Report
+      </h2>
 
-        <label>
-          Employee Role
-          <select name="role" value={form.role} onChange={handleChange}>
-            <option value="Clerk">Clerk</option>
-            <option value="Manager">Manager</option>
-            <option value="Admin">Admin</option>
-          </select>
-        </label>
-
-        {!editingId && (
-          <label>
-            Initial Password
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              minLength={8}
-              required
-            />
-          </label>
-        )}
-
-        <button type="submit" disabled={loading}>
-          {loading ? "Saving..." : editingId ? "Save Changes" : "Add Employee"}
-        </button>
-
-        {editingId && (
-          <button type="button" onClick={resetForm}>
-            Cancel Editing
-          </button>
-        )}
-      </form>
-
-      <h2>Employee Status Report</h2>
-
-      <table>
+      <table
+        style={{
+          borderCollapse: "collapse",
+          width: "100%",
+          maxWidth: "550px",
+          textAlign: "left",
+        }}
+      >
         <thead>
-          <tr>
-            <th>Store</th>
-            <th>Status</th>
-            <th>Count</th>
+          <tr style={{ borderBottom: "2px solid #ccc" }}>
+            <th style={{ padding: "10px 16px" }}>Store</th>
+            <th style={{ padding: "10px 16px" }}>Status</th>
+            <th style={{ padding: "10px 16px" }}>Count</th>
           </tr>
         </thead>
+
         <tbody>
           {report.map((row, index) => (
-            <tr key={index}>
-              <td>{row.store_name}</td>
-              <td>{row.employment_status}</td>
-              <td>{row.employee_count}</td>
+            <tr
+              key={index}
+              style={{ borderBottom: "1px solid #ddd" }}
+            >
+              <td style={{ padding: "10px 16px" }}>
+                {row.store_name}
+              </td>
+              <td style={{ padding: "10px 16px" }}>
+                {row.employment_status}
+              </td>
+              <td style={{ padding: "10px 16px" }}>
+                {row.employee_count}
+              </td>
             </tr>
           ))}
         </tbody>
