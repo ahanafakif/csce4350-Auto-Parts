@@ -19,18 +19,6 @@ prototype and need team revision.
 - Arish Ali
 - Ahanaf Akif Islam (Nafio)
 
-## Current progress
-
-- React cart with quantity controls and item removal
-- Cart saved locally between page refreshes
-- Checkout form with shipping information
-- Flask demo checkout validation
-- Simulated approval and decline responses
-
-The application currently uses sample parts.
-Database access, authentication, inventory checks, and actual order
-creation are not connected yet. No real payments are processed.
-
 ## Requirements
 
 - Node.js 24 LTS and npm
